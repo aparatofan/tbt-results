@@ -194,20 +194,52 @@ class TBTR_Access {
 	}
 
 	/**
-	 * The class a student is in now, when this viewer can see it; else 0.
+	 * Every class a student is in now that this viewer can see, home class
+	 * first (Notes 1.27.0+ lets a student be in several classes).
+	 *
+	 * get_class_ids_of_student() is checked here with method_exists() rather
+	 * than listed in NOTES_METHODS: Notes 1.26 does not have it, and Results
+	 * must keep working there with the one class get_class_id_of_student()
+	 * answers.
+	 *
+	 * @param int $viewer_id  Teacher user ID.
+	 * @param int $student_id Student user ID.
+	 * @return int[]
+	 */
+	public static function current_visible_classes( $viewer_id, $student_id ) {
+		if ( ! self::notes_ready() ) {
+			return array();
+		}
+		$student_id = (int) $student_id;
+		if ( method_exists( 'TBT_Notes_DB', 'get_class_ids_of_student' ) ) {
+			$ids = TBT_Notes_DB::get_class_ids_of_student( $student_id );
+		} else {
+			$ids = array( TBT_Notes_DB::get_class_id_of_student( $student_id ) );
+		}
+
+		$titles = self::class_titles( $viewer_id );
+		$out    = array();
+		foreach ( is_array( $ids ) ? $ids : array() as $class_id ) {
+			$class_id = (int) $class_id;
+			// Class 0 is the administrator's "No class" bucket, never a class
+			// a student is in.
+			if ( $class_id > 0 && array_key_exists( $class_id, $titles ) && ! in_array( $class_id, $out, true ) ) {
+				$out[] = $class_id;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * The first class a student is in now that this viewer can see (her home
+	 * class when it is visible); else 0.
 	 *
 	 * @param int $viewer_id  Teacher user ID.
 	 * @param int $student_id Student user ID.
 	 * @return int
 	 */
 	public static function current_visible_class( $viewer_id, $student_id ) {
-		if ( ! self::notes_ready() ) {
-			return 0;
-		}
-		$class_id = (int) TBT_Notes_DB::get_class_id_of_student( (int) $student_id );
-		if ( $class_id <= 0 ) {
-			return 0;
-		}
-		return array_key_exists( $class_id, self::class_titles( $viewer_id ) ) ? $class_id : 0;
+		$class_ids = self::current_visible_classes( $viewer_id, $student_id );
+		return $class_ids ? $class_ids[0] : 0;
 	}
 }

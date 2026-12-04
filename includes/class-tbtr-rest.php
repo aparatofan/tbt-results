@@ -181,7 +181,8 @@ class TBTR_Rest {
 		$now     = time();
 		$mine    = array( 'user_id' => $student_id );
 		$all     = TBTR_Query::summary( $scope, $mine );
-		$current = TBTR_Access::current_visible_class( $user_id, $student_id );
+		$current_ids = TBTR_Access::current_visible_classes( $user_id, $student_id );
+		$current     = $current_ids ? $current_ids[0] : 0;
 
 		// No visible rows and not in a visible class now: not this teacher's
 		// student. A student in their class with no rows yet is an empty page.
@@ -195,7 +196,24 @@ class TBTR_Rest {
 		if ( '' === $name && $newest ) {
 			$name = (string) $newest['student_name'];
 		}
-		$class_id = $current ? $current : ( $newest ? (int) $newest['class_id'] : 0 );
+		// Every class she is in now that this teacher can see, home first. With
+		// none, the class of her newest visible row, as before.
+		if ( $current_ids ) {
+			$class_title = implode(
+				' · ',
+				array_filter(
+					array_map(
+						function ( $class_id ) use ( $titles ) {
+							return TBTR_Query::class_title( $class_id, $titles );
+						},
+						$current_ids
+					),
+					'strlen'
+				)
+			);
+		} else {
+			$class_title = $newest ? TBTR_Query::class_title( (int) $newest['class_id'], $titles ) : '';
+		}
 
 		$last = array(
 			'when'      => $newest ? TBTR_Format::iso( $newest['created_at'], $tz ) : '',
@@ -213,7 +231,7 @@ class TBTR_Rest {
 				'student'  => array(
 					'id'          => $student_id,
 					'name'        => $name,
-					'class_title' => ( $current || $newest ) ? TBTR_Query::class_title( $class_id, $titles ) : '',
+					'class_title' => $class_title,
 					'last_active' => $last,
 				),
 				'stats'    => array(

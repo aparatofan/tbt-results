@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       TBT Results
  * Description:       Everything students finish on The Blue Tree, in one place. Reads the TBT Notes activity log; stores nothing.
- * Version:           0.1.0
+ * Version:           0.1.1
  * Requires at least: 6.0
  * Requires PHP:      8.0
  * Author:            The Blue Tree
@@ -11,7 +11,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'TBTR_VERSION', '0.1.0' );
+define( 'TBTR_VERSION', '0.1.1' );
 define( 'TBTR_FILE', __FILE__ );
 define( 'TBTR_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TBTR_URL', plugin_dir_url( __FILE__ ) );
